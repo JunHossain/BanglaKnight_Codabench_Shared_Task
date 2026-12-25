@@ -1,0 +1,11 @@
+# Task data must not be redistributed; predictions and weights are generated
+*.csv
+*.jsonl
+*.npy
+*.zip
+*.pt
+.claude/
+.ipynb_checkpoints/
+__pycache__/
+# Organizers' notebook, linked from the README
+BanglaKnight_starter.ipynb
