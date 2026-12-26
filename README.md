@@ -17,16 +17,17 @@ The catch is that people write Bangla in several ways, and a filter that works o
 | System | Dev | CodaBench dev-test |
 |---|---|---|
 | BanglaBERT (organizers' starter) | 0.694 | – |
+| MuRIL-base, class weights | 0.728 | – |
 | XLM-R-large | 0.744 | – |
 | Gemma-2-9B, 4-bit QLoRA | 0.753 | 0.707 |
 | MuRIL-large, 5-fold | 0.764 | – |
 | MuRIL-large | 0.778 | 0.717 |
 | MuRIL + XLM-R | 0.784 | 0.724 |
-| **All four, averaged** | **0.798** | not scored yet |
+| **All four, averaged** | **0.798** | **0.746** |
 
 **Defense Score** is the macro-F1 averaged over the three written forms, multiplied by (1 − the share of unsafe prompts called Safe). The ensemble lets 3.3% of unsafe dev prompts through as Safe, compared with 5.2% for the starter.
 
-Dev scores run high. The best epochs for MuRIL and XLM-R were chosen on dev, and dev is easier than dev-test (see below).
+Dev scores run high. The best epochs for the single MuRIL models and XLM-R were chosen on dev, and dev is easier than dev-test (see below).
 
 ## How it works
 
@@ -49,8 +50,17 @@ Each row is judged from its own text. Combining predictions across the three for
 
 - **Tokenization guided the model choice.** BanglaBERT's tokenizer can't read 3.9% of code-mixed tokens, while MuRIL's misses 0.04%. For the LLM, Gemma needs 76 tokens for an average Bangla-script prompt and Qwen3 needs 145.
 - **Dev is easier than the leaderboard set.** Templated product complaints, nearly all Safe, make up about 16% of dev prompts and 4% of dev-test. I compare models on a "hard dev" set without them.
-- **A weaker model can still help.** Gemma scores below MuRIL alone, but adding it to MuRIL + XLM-R raises dev from 0.784 to 0.794.
+- **A weaker model can still help.** Gemma scores below MuRIL alone, but adding it to MuRIL + XLM-R raises dev from 0.784 to 0.794. With 5-fold MuRIL added as well, CodaBench rose from 0.724 to 0.746.
+- **Longer training didn't help.** MuRIL-base with class weights and 10 epochs peaked at epoch 3, then overfitted. That points to more data as the next step.
 - **Harmful vs Severe is the hardest boundary**, and romanized text is the hardest form.
+
+## In progress: more training data
+
+I collected 27,572 English prompts from SALAD-Bench, OR-Bench, ToxicChat and PKU-SafeRLHF, and translated them to Bangla with NLLB-200. The organizers allow public datasets for training.
+
+I checked a random sample of 140 translations by hand, 20 per source group, and 137 kept their meaning. Following up on the failures exposed a wider problem: the translator turned "harmless" into "harmful" in roughly 100 of the 153 rows that contained it. Affected rows will be dropped before training.
+
+None of this data is in the results above yet.
 
 ## Code
 
@@ -59,12 +69,14 @@ Each row is judged from its own text. Combining predictions across the three for
 | [`notebooks/01_encoders.ipynb`](notebooks/01_encoders.ipynb) | Fine-tunes MuRIL-large or XLM-R-large |
 | [`notebooks/02_gemma_qlora.ipynb`](notebooks/02_gemma_qlora.ipynb) | Fine-tunes Gemma-2-9B in 4-bit on one T4 |
 | [`notebooks/03_muril_5fold.ipynb`](notebooks/03_muril_5fold.ipynb) | Trains MuRIL on five folds, grouped by prompt |
+| [`notebooks/04_muril_base.ipynb`](notebooks/04_muril_base.ipynb) | Tests MuRIL-base with class weights, with outputs from the run |
+| [`notebooks/05_external_data.ipynb`](notebooks/05_external_data.ipynb) | Collects and translates the public prompts |
 | [`ensemble.py`](ensemble.py) | Averages the models, scores them, writes the submission and the chart |
 
 To reproduce the results:
 
 1. Download `train.csv`, `dev.csv` and `devtest.csv` from the [data page](https://banglaknight.github.io/data/).
-2. Run the notebooks on a T4 GPU (Colab or Kaggle). Run the first one twice, once per model.
+2. Run notebooks 01–04 on a T4 GPU (Colab or Kaggle). Run the first one twice, once per model. The last cell of 04 is optional and needs the output of 05.
 3. Put the `.npy` files they save next to `ensemble.py`, along with the CSVs, then run:
 
 ```

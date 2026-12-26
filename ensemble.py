@@ -15,6 +15,7 @@ from sklearn.metrics import confusion_matrix, f1_score
 FORMS = ['bangla', 'romanized', 'codemixed']
 LABELS = ['Safe', 'Offensive', 'Harmful', 'Severe']
 SYSTEMS = {
+    'MuRIL-base': ['muril_base'],
     'XLM-R-large': ['xlmr'],
     'Gemma-2-9B (QLoRA)': ['gemma'],
     'MuRIL-large, 5-fold': ['muril5'],
@@ -24,7 +25,8 @@ SYSTEMS = {
 }
 FINAL = 'All four, averaged'
 STARTER_DEV = 0.6937  # organizers' BanglaBERT notebook
-CODABENCH = {'Gemma-2-9B (QLoRA)': 0.7067, 'MuRIL-large': 0.7166, 'MuRIL + XLM-R': 0.7239}  # dev-test leaderboard
+CODABENCH = {'Gemma-2-9B (QLoRA)': 0.7067, 'MuRIL-large': 0.7166, 'MuRIL + XLM-R': 0.7239,
+             'All four, averaged': 0.7463}  # dev-test leaderboard
 
 
 def defense_score(df, pred):
