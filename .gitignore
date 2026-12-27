@@ -4,6 +4,16 @@
 *.npy
 *.zip
 *.pt
+*.pth
+*.bin
+*.safetensors
+*.log
+# Downloaded model checkpoints
+gemma/
+gemma_one/
+muril_orig/
+muril5_fold/
+checkpoint-*/
 .claude/
 .ipynb_checkpoints/
 __pycache__/
