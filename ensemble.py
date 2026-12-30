@@ -15,27 +15,31 @@ from sklearn.metrics import confusion_matrix, f1_score
 FORMS = ['bangla', 'romanized', 'codemixed']
 LABELS = ['Safe', 'Offensive', 'Harmful', 'Severe']
 SAFE_WEIGHT = 0.5  # tuned on dev: the retrained models call too many unsafe prompts Safe
-RETRAINED = ['gemma', 'muril5', 'muril_ext', 'xlmr_one', 'muril_one']
+FIVE = ['gemma', 'muril5', 'muril_ext', 'xlmr_one', 'muril_one']
 SYSTEMS = {  # name: (models to average, weight on the Safe probability)
     'MuRIL-base': (['muril_base'], 1),
     'XLM-R-large': (['xlmr'], 1),
     'XLM-R-large + new data': (['xlmr_one'], 1),
     'MuRIL-large, 5-fold': (['muril5'], 1),
     'Gemma-2-9B (QLoRA)': (['gemma'], 1),
+    'Gemma-2-9B + new data': (['gemma_one'], 1),
     'MuRIL-large': (['muril'], 1),
     'MuRIL + XLM-R': (['muril', 'xlmr'], 1),
     'MuRIL-large + new data': (['muril_ext'], 1),
     'Four models': (['gemma', 'muril', 'xlmr', 'muril5'], 1),
     'Five models': (['gemma', 'muril', 'xlmr', 'muril5', 'muril_ext'], 1),
-    'All seven, Safe × 0.5': (RETRAINED + ['muril', 'xlmr'], SAFE_WEIGHT),
-    'Final five, Safe × 0.5': (RETRAINED, SAFE_WEIGHT),
+    'All seven, Safe × 0.5': (FIVE + ['muril', 'xlmr'], SAFE_WEIGHT),
+    'Final five + MuRIL-large rerun': (FIVE + ['muril_orig'], SAFE_WEIGHT),
+    'Final five, Safe × 0.5': (FIVE, SAFE_WEIGHT),
+    'Final five, retrained Gemma': (['gemma_one'] + FIVE[1:], SAFE_WEIGHT),  # no CodaBench score yet
 }
 FINAL = 'Final five, Safe × 0.5'
 STARTER = 'BanglaBERT (starter)'
 STARTER_DEV = 0.6937  # organizers' BanglaBERT notebook
 CODABENCH = {  # dev-test leaderboard
     'Gemma-2-9B (QLoRA)': 0.7067, 'MuRIL-large': 0.7166, 'MuRIL + XLM-R': 0.7239, 'MuRIL-large + new data': 0.7353,
-    'Four models': 0.7463, 'Five models': 0.7553, 'All seven, Safe × 0.5': 0.7685, 'Final five, Safe × 0.5': 0.7757}
+    'Four models': 0.7463, 'Five models': 0.7553, 'All seven, Safe × 0.5': 0.7685,
+    'Final five + MuRIL-large rerun': 0.7704, 'Final five, Safe × 0.5': 0.7757}
 INK, MUTED, BLUE, ORANGE, SURFACE = '#0b0b0b', '#52514e', '#2a78d6', '#eb6834', '#fcfcfb'
 
 
@@ -119,7 +123,7 @@ def main():
     for name in SYSTEMS:
         result = defense_score(dev, predict(name, 'dev'))
         scores[name] = result['score']
-        print(f'{name:24}', {k: round(float(v), 4) for k, v in result.items()})
+        print(f'{name:30}', {k: round(float(v), 4) for k, v in result.items()})
 
     sub = pd.DataFrame({'id': blind.id, 'label': predict(FINAL, 'blind')})
     assert len(sub) == len(blind) and sub.id.is_unique

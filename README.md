@@ -20,13 +20,18 @@ The catch is that people write Bangla in several ways, and a filter that works o
 |---|---|---|
 | BanglaBERT (organizers' starter) | 0.694 | – |
 | Gemma-2-9B, 4-bit QLoRA | 0.753 | 0.707 |
+| Gemma-2-9B + new data | 0.754 | – |
 | MuRIL-large | 0.778 | 0.717 |
 | MuRIL + XLM-R | 0.784 | 0.724 |
 | MuRIL-large + new data | 0.764 | 0.735 |
 | Four models | 0.798 | 0.746 |
 | Five models | 0.802 | 0.755 |
 | All seven, Safe × 0.5 | 0.813 | 0.768 |
+| Final five + MuRIL-large rerun, Safe × 0.5 | 0.808 | 0.770 |
 | **Final five, Safe × 0.5** | **0.803** | **0.776** |
+| Final five with the retrained Gemma, Safe × 0.5 | 0.805 | – |
+
+A dash means I have no CodaBench score for that system.
 
 **Defense Score** is the macro-F1 averaged over the three written forms, multiplied by (1 − the share of unsafe prompts called Safe). The final system lets 2.6% of unsafe dev prompts through as Safe, compared with 5.2% for the starter.
 
@@ -69,9 +74,9 @@ With the new data, MuRIL-large rose from 0.717 to 0.735 on CodaBench. In a quick
 
 ## What I found
 
-- **Dev can mislead.** The new data lowered MuRIL-large's dev score but raised its CodaBench score. Dev also preferred seven models, while CodaBench preferred the final five.
+- **Dev can mislead.** The new data lowered MuRIL-large's dev score but raised its CodaBench score. Dev also preferred adding a sixth or seventh model, while CodaBench preferred the final five.
 - **Dev is easier than the leaderboard set.** Templated product complaints, nearly all Safe, make up about 16% of dev prompts and 4% of dev-test. I compare models on a "hard dev" set without them.
-- **The new data has a cost.** Retrained models separate the labels better but call more unsafe prompts Safe. Halving the Safe probability corrects for that.
+- **The new data has a cost.** Retrained models separate the labels better but call more unsafe prompts Safe. Gemma's dev macro-F1 rose from 0.791 to 0.810, but its unsafe-called-Safe rate rose from 4.8% to 6.9%, so its Defense Score barely moved. Halving the Safe probability corrects for that.
 - **Tokenization guided the model choice.** BanglaBERT's tokenizer can't read 3.9% of code-mixed tokens, while MuRIL's misses 0.04%. For the LLM, Gemma needs 76 tokens for an average Bangla-script prompt and Qwen3 needs 145.
 - **Longer training didn't help.** MuRIL-base with class weights and 10 epochs peaked at epoch 3, then overfitted.
 - **Harmful vs Severe is the hardest boundary**, and romanized text is the hardest form.
@@ -89,12 +94,13 @@ With the new data, MuRIL-large rose from 0.717 to 0.735 on CodaBench. In a quick
 | [`romanize.py`](romanize.py) | Converts Bangla script to everyday romanized spelling |
 | [`notebooks/07_code_mixing.ipynb`](notebooks/07_code_mixing.ipynb) | Creates the code-mixed versions |
 | [`notebooks/08_retrain_large.ipynb`](notebooks/08_retrain_large.ipynb) | Retrains MuRIL-large and XLM-R-large with the new data |
+| [`notebooks/09_retrain_gemma.ipynb`](notebooks/09_retrain_gemma.ipynb) | Retrains Gemma-2-9B with the new data |
 | [`ensemble.py`](ensemble.py) | Averages the models, scores them, writes the submission and the charts |
 
 To reproduce the results:
 
 1. Download `train.csv`, `dev.csv` and `devtest.csv` from the [data page](https://banglaknight.github.io/data/).
-2. Run the notebooks in order on a T4 GPU (Colab or Kaggle), with `romanize.py` between 06 and 07. Run 01 and 08 once per model; the introduction to 08 explains the extra `muril_ext` run.
+2. Run the notebooks in order on a T4 GPU (Colab or Kaggle), with `romanize.py` between 06 and 07. Run 01 and 08 once per model; the introduction to 08 explains the extra `muril_ext` run. `muril_orig` is a second MuRIL-large run on the task data only.
 3. Put the `.npy` files they save next to `ensemble.py`, along with the CSVs, then run:
 
 ```
